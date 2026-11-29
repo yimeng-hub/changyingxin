@@ -33,21 +33,36 @@
 let currentCat = null;
 let currentBrand = null;
 let currentQuery = '';
+let batchLimit = 48;
 
 function applyFilter() {
   const cards = document.querySelectorAll('#productGrid .product-card');
+  const filtering = !!(currentBrand || currentCat || currentQuery);
   let shown = 0;
   cards.forEach((c) => {
     const matchBrand = !currentBrand || c.dataset.brand === currentBrand;
     const matchCat = !currentCat || c.dataset.cat === currentCat;
     const matchQ = !currentQuery || c.dataset.search.includes(currentQuery);
     const ok = matchBrand && matchCat && matchQ;
-    c.style.display = ok ? '' : 'none';
+    // 无筛选时按批次渐显，避免一次性渲染上千张卡片；筛选时全部展示
+    const visible = ok && (filtering || shown < batchLimit);
+    c.style.display = visible ? '' : 'none';
     if (ok) shown++;
   });
   const nr = document.getElementById('noResult');
   if (nr) nr.style.display = shown === 0 ? 'block' : 'none';
+  const more = document.getElementById('loadMore');
+  if (more) {
+    const rest = Math.max(0, shown - batchLimit);
+    more.style.display = !filtering && rest > 0 ? 'inline-flex' : 'none';
+    more.textContent = window.__lang === 'en' ? `Show more (${rest} left)` : `显示更多（还有 ${rest} 个）`;
+  }
 }
+
+window.loadMore = function () {
+  batchLimit += 48;
+  applyFilter();
+};
 
 window.doSearch = function (e) {
   e.preventDefault();
@@ -170,3 +185,6 @@ window.gotoContact = function () {
   const contact = document.getElementById('contact');
   if (contact) contact.scrollIntoView({ behavior: 'smooth' });
 };
+
+/* 首屏商品分批展示（商品量大时避免一次渲染全部） */
+if (document.getElementById('productGrid')) applyFilter();

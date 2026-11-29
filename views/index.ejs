@@ -96,6 +96,9 @@
       <% }) %>
     </div>
     <p id="noResult" style="display:none;text-align:center;color:#888;padding:30px;"><%= t.noResult %></p>
+    <div style="text-align:center;margin-top:22px;">
+      <button id="loadMore" class="load-more" onclick="loadMore()" style="display:none;"><%= lang === 'en' ? 'Show more' : '显示更多' %></button>
+    </div>
   </section>
 
   <!-- 新产品（后台可手动指定，未指定时自动推荐最新上架） -->

@@ -389,3 +389,21 @@ img { max-width: 100%; display: block; }
   .pdp-table th, .pdp-table td { padding: 9px 8px; }
   .pdp-actions .pdp-btn { flex: 1 1 100%; justify-content: center; }
 }
+
+/* 商品列表「显示更多」 */
+.load-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 200px;
+  padding: 11px 26px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ff4742;
+  background: #fff;
+  border: 1px solid #ffd0c8;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.load-more:hover { background: #fff5f3; border-color: #ff4742; }

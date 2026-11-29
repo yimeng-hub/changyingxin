@@ -119,6 +119,8 @@ function rewrite(html, lang) {
   // 首页 canonical 去掉 index.html 更好看
   out = out.replace(new RegExp(SITE + '/index\\.html', 'g'), SITE + '/');
   out = out.replace(new RegExp(SITE + '/en/index\\.html', 'g'), SITE + '/en/');
+  // 去掉行首缩进，减小 HTML 体积（保留换行与行内空格，避免影响排版）
+  out = out.replace(/^[ \t]+/gm, '');
   return out;
 }
 

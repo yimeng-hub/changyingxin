@@ -8,8 +8,8 @@
     "dev": "node server.js",
     "seed": "node src/seed.js",
     "gen-placeholders": "node src/gen-placeholders.js",
-    "import:smc": "node scripts/scrape-smc.js --pages=3",
-    "build:static": "node scripts/build-static.js"
+    "build:static": "node scripts/build-static.js",
+    "import:hhinte": "node scripts/scrape-hhinte.js --pages=10"
   },
   "engines": {
     "node": ">=18"
