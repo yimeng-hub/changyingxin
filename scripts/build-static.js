@@ -169,6 +169,22 @@ async function render(view, model, outFile) {
   // 静态资源
   fs.cpSync(PUBLIC, DIST, { recursive: true });
 
+  // 商品索引（前端分页/筛选用，避免首页塞入上千张卡片）
+  const indexData = products.map((p) => ({
+    i: p.id,
+    n: p.name,
+    e: p.nameEn || p.name,
+    s: p.sku || '',
+    b: p.brandId || '',
+    c: p.categoryId || '',
+    p: p.price || 0,
+    y: p.currencySymbol || data.settings.currencySymbol,
+    m: p.image || '',
+    k: p.clicks || 0,
+  }));
+  fs.mkdirSync(path.join(DIST, 'data'), { recursive: true });
+  fs.writeFileSync(path.join(DIST, 'data', 'products.json'), JSON.stringify(indexData));
+
   // sitemap（含双语 hreflang 注释版：同时列出中英 URL）
   const urls = [];
   const push = (zhSlug, enSlug) => {

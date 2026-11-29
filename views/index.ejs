@@ -63,7 +63,7 @@
     </div>
 
     <div class="product-grid" id="productGrid">
-      <% products.forEach(function(p){ %>
+      <% (locals.staticMode ? products.slice(0, 48) : products).forEach(function(p){ %>
         <div class="product-card" data-cat="<%= p.categoryId %>" data-brand="<%= p.brandId || '' %>" data-search="<%=(p.name+' '+(p.nameEn||'')+' '+(p.sku||'')).toLowerCase() %>">
           <div class="thumb">
             <a href="/product/<%= p.id %>?lang=<%= lang %>"><img src="<%= p.image %>" alt="<%= lang === 'en' ? p.nameEn : p.name %>" loading="lazy" /></a>
@@ -96,9 +96,7 @@
       <% }) %>
     </div>
     <p id="noResult" style="display:none;text-align:center;color:#888;padding:30px;"><%= t.noResult %></p>
-    <div style="text-align:center;margin-top:22px;">
-      <button id="loadMore" class="load-more" onclick="loadMore()" style="display:none;"><%= lang === 'en' ? 'Show more' : '显示更多' %></button>
-    </div>
+    <nav class="pager" id="pager" aria-label="pagination"></nav>
   </section>
 
   <!-- 新产品（后台可手动指定，未指定时自动推荐最新上架） -->
@@ -260,6 +258,14 @@
 }
 </script>
 
+<% if (locals.staticMode) { %>
+<script>
+  window.__PRODUCTS_URL = '/data/products.json';
+  window.__PAGE_SIZE = 48;
+  window.__LANG_PREFIX = '<%= lang === 'en' ? '/en' : '' %>';
+  window.__MAIL = '<%= settings.contactEmail %>';
+</script>
+<% } %>
 <script src="/js/main.js"></script>
 </body>
 </html>

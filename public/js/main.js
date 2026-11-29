@@ -29,39 +29,113 @@
   if (total > 1) reset();
 })();
 
-/* ---------------- 商品筛选（搜索 + 品牌 + 产品类型） ---------------- */
+/* ---------------- 商品筛选 + 分页 ---------------- */
 let currentCat = null;
 let currentBrand = null;
 let currentQuery = '';
-let batchLimit = 48;
+let currentPage = 1;
+let ALL = null; // 静态模式下从 /data/products.json 载入的全部商品
+
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC_MAP[c]);
+
+async function ensureAll() {
+  if (ALL) return ALL;
+  const res = await fetch(window.__PRODUCTS_URL);
+  ALL = await res.json();
+  return ALL;
+}
+
+function cardHtml(p) {
+  const en = window.__lang === 'en';
+  const name = en ? p.e : p.n;
+  const href = (window.__LANG_PREFIX || '') + '/product/' + p.i + '.html';
+  const price = p.p > 0
+    ? `<span class="price"><span class="cur">${esc(p.y)}</span>${p.p}</span>`
+    : `<span class="price">${en ? 'Inquire' : '询价'}</span>`;
+  const meta = p.k ? `<span>${Number(p.k).toLocaleString('en-US')} ${en ? 'views' : '次点击'}</span>` : '';
+  const subject = encodeURIComponent((p.s || name) + ' - ' + (en ? 'Inquiry' : '询价'));
+  return `<div class="product-card" data-cat="${esc(p.c)}" data-brand="${esc(p.b)}" data-search="${esc((p.n + ' ' + p.e + ' ' + p.s).toLowerCase())}">
+<div class="thumb"><a href="${href}"><img src="${esc(p.m)}" alt="${esc(name)}" loading="lazy" /></a></div>
+<div class="body">
+<div class="pname"><a href="${href}" style="color:inherit;text-decoration:none;">${esc(name)}</a></div>
+<div class="meta">${meta}</div>
+<div class="price-row">${price}</div>
+<a class="inquire-btn" href="mailto:${esc(window.__MAIL || '')}?subject=${subject}">${en ? 'Inquire' : '立即询价'}</a>
+</div>
+</div>`;
+}
+
+function renderPager(totalPages, count) {
+  const el = document.getElementById('pager');
+  if (!el) return;
+  if (totalPages <= 1) { el.innerHTML = ''; return; }
+  const en = window.__lang === 'en';
+  const btn = (label, page, opt = {}) =>
+    `<button class="pg${opt.active ? ' active' : ''}"${opt.disabled ? ' disabled' : ''} onclick="goPage(${page})">${label}</button>`;
+  let html = btn(en ? 'Prev' : '上一页', currentPage - 1, { disabled: currentPage === 1 });
+  const pages = [];
+  for (let i = 1; i <= totalPages; i++) {
+    if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 2) pages.push(i);
+    else if (pages[pages.length - 1] !== '…') pages.push('…');
+  }
+  pages.forEach((p) => {
+    html += p === '…' ? '<span class="pg-dots">…</span>' : btn(p, p, { active: p === currentPage });
+  });
+  html += btn(en ? 'Next' : '下一页', currentPage + 1, { disabled: currentPage === totalPages });
+  html += `<span class="pg-info">${count} ${en ? 'items' : '个商品'} · ${currentPage}/${totalPages}</span>`;
+  el.innerHTML = html;
+}
+
+function renderFromData() {
+  const grid = document.getElementById('productGrid');
+  if (!grid) return;
+  // 数据尚未加载完（用户点得快）时先拉取再渲染
+  if (!ALL) {
+    ensureAll().then(renderFromData);
+    return;
+  }
+  const size = window.__PAGE_SIZE || 48;
+  const list = ALL.filter((p) => {
+    const okBrand = !currentBrand || p.b === currentBrand;
+    const okCat = !currentCat || p.c === currentCat;
+    const okQ = !currentQuery || (p.n + ' ' + p.e + ' ' + p.s).toLowerCase().includes(currentQuery);
+    return okBrand && okCat && okQ;
+  });
+  const totalPages = Math.max(1, Math.ceil(list.length / size));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const slice = list.slice((currentPage - 1) * size, currentPage * size);
+  grid.innerHTML = slice.map(cardHtml).join('');
+  const nr = document.getElementById('noResult');
+  if (nr) nr.style.display = list.length === 0 ? 'block' : 'none';
+  renderPager(totalPages, list.length);
+}
 
 function applyFilter() {
+  // 静态站：数据来自 JSON，支持分页与跨全量筛选
+  if (window.__PRODUCTS_URL) {
+    ensureAll().then(renderFromData);
+    return;
+  }
+  // 动态站：直接在已渲染的 DOM 上筛选
   const cards = document.querySelectorAll('#productGrid .product-card');
-  const filtering = !!(currentBrand || currentCat || currentQuery);
   let shown = 0;
   cards.forEach((c) => {
-    const matchBrand = !currentBrand || c.dataset.brand === currentBrand;
-    const matchCat = !currentCat || c.dataset.cat === currentCat;
-    const matchQ = !currentQuery || c.dataset.search.includes(currentQuery);
-    const ok = matchBrand && matchCat && matchQ;
-    // 无筛选时按批次渐显，避免一次性渲染上千张卡片；筛选时全部展示
-    const visible = ok && (filtering || shown < batchLimit);
-    c.style.display = visible ? '' : 'none';
+    const ok = (!currentBrand || c.dataset.brand === currentBrand)
+      && (!currentCat || c.dataset.cat === currentCat)
+      && (!currentQuery || c.dataset.search.includes(currentQuery));
+    c.style.display = ok ? '' : 'none';
     if (ok) shown++;
   });
   const nr = document.getElementById('noResult');
   if (nr) nr.style.display = shown === 0 ? 'block' : 'none';
-  const more = document.getElementById('loadMore');
-  if (more) {
-    const rest = Math.max(0, shown - batchLimit);
-    more.style.display = !filtering && rest > 0 ? 'inline-flex' : 'none';
-    more.textContent = window.__lang === 'en' ? `Show more (${rest} left)` : `显示更多（还有 ${rest} 个）`;
-  }
 }
 
-window.loadMore = function () {
-  batchLimit += 48;
-  applyFilter();
+window.goPage = function (n) {
+  currentPage = n;
+  renderFromData();
+  const hot = document.getElementById('hot');
+  if (hot) hot.scrollIntoView({ behavior: 'smooth' });
 };
 
 window.doSearch = function (e) {
@@ -72,6 +146,7 @@ window.doSearch = function (e) {
   document.querySelectorAll('#typeChips .chip').forEach((a) => a.classList.remove('active'));
   document.querySelectorAll('#brandTabs .brand-tab').forEach((a) => a.classList.remove('active'));
   document.querySelectorAll('.brand-card').forEach((c) => c.classList.remove('active'));
+  currentPage = 1;
   applyFilter();
   const hot = document.getElementById('hot');
   if (hot) hot.scrollIntoView({ behavior: 'smooth' });
@@ -88,6 +163,7 @@ window.filterByBrand = function (brandId, el) {
   }
   currentQuery = '';
   const si = document.getElementById('searchInput'); if (si) si.value = '';
+  currentPage = 1;
   applyFilter();
 };
 
@@ -103,6 +179,7 @@ window.filterByCategory = function (catId, el) {
   }
   currentQuery = '';
   const si = document.getElementById('searchInput'); if (si) si.value = '';
+  currentPage = 1;
   applyFilter();
   // 从底部「产品分类」点击时，回滚到热卖商品区看结果
   if (el && el.classList && el.classList.contains('cat-card')) {

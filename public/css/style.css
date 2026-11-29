@@ -407,3 +407,39 @@ img { max-width: 100%; display: block; }
   transition: all .15s;
 }
 .load-more:hover { background: #fff5f3; border-color: #ff4742; }
+
+/* 商品分页 */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 26px;
+}
+.pager .pg {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: #444;
+  background: #fff;
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.pager .pg:hover:not(:disabled) { border-color: #ff4742; color: #ff4742; }
+.pager .pg.active { background: #ff4742; border-color: #ff4742; color: #fff; font-weight: 700; }
+.pager .pg:disabled { color: #ccc; cursor: not-allowed; }
+.pager .pg-dots { color: #bbb; padding: 0 2px; }
+.pager .pg-info { width: 100%; text-align: center; font-size: 13px; color: #999; margin-top: 4px; }
+
+/* 卡片内「立即询价」使用 <a> 时对齐按钮样式 */
+a.inquire-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+  line-height: 1.2;
+}

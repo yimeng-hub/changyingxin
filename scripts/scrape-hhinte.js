@@ -36,6 +36,7 @@ const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (
 const IMG_DIR = path.join(ROOT, 'public', 'uploads', 'products');
 
 // 分类配置：hhinte 分类 id -> 本站品牌 code + 标签 + 本站产品类型（按名称匹配）
+// 注：6 个品牌主分类翻页到第 11 页源站就 500/超时，因此再抓 13 个子分类（可翻深页）
 const CATS = [
   { id: 36, label: 'SMC', brand: 'SMC', catName: '气压' },
   { id: 43, label: 'FESTO/费斯托', brand: 'FESTO', catName: '气压' },
@@ -45,7 +46,35 @@ const CATS = [
   { id: 59, label: 'SIEMENS/西门子', brand: 'SIEMENS', catName: '工业自动控制系统' },
   { id: 55, label: '特价SMC现货', brand: 'SMC', catName: '气压', tag: 'hot' },
   { id: 56, label: '特价FESTO现货', brand: 'FESTO', catName: '气压', tag: 'hot' },
+  // 子分类：品牌由商品标题自动识别
+  { id: 42, label: '子分类-42 精密调压阀', brand: 'AUTO', max: 5 },
+  { id: 41, label: '子分类-41 气动辅助', brand: 'AUTO', max: 30 },
+  { id: 40, label: '子分类-40 气动控制', brand: 'AUTO', max: 21 },
+  { id: 39, label: '子分类-39 气动执行', brand: 'AUTO', max: 20 },
+  { id: 38, label: '子分类-38 气动执行B', brand: 'AUTO', max: 30 },
+  { id: 37, label: '子分类-37 气源处理', brand: 'AUTO', max: 8 },
+  { id: 48, label: '子分类-48 真空元件F', brand: 'AUTO', max: 20 },
+  { id: 47, label: '子分类-47 气动辅助F', brand: 'AUTO', max: 10 },
+  { id: 46, label: '子分类-46 气动控制S', brand: 'AUTO', max: 30 },
+  { id: 45, label: '子分类-45 气动执行F', brand: 'AUTO', max: 4 },
+  { id: 44, label: '子分类-44 气源处理F', brand: 'AUTO', max: 20 },
+  { id: 53, label: '子分类-53 减压阀', brand: 'AUTO', max: 12 },
+  { id: 52, label: '子分类-52 电磁阀', brand: 'AUTO', max: 15 },
 ];
+
+/** 从商品标题识别品牌 */
+function detectBrand(title) {
+  const t = String(title || '').trim();
+  if (/^SMC\b|^SMC[\s/]/i.test(t)) return 'SMC';
+  if (/^FESTO\b/i.test(t)) return 'FESTO';
+  if (/^SICK|^西克/i.test(t)) return 'SICK';
+  if (/^KEYENCE|^基恩士/i.test(t)) return 'KEYENCE';
+  if (/^CKD|^喜开理/i.test(t)) return 'CKD';
+  if (/^SIEMENS|^西门子/i.test(t)) return 'SIEMENS';
+  return '';
+}
+
+const BRAND_CAT = { SMC: '气压', FESTO: '气压', CKD: '气压', SICK: '仪器仪表', KEYENCE: '仪器仪表', SIEMENS: '工业自动控制系统' };
 
 const only = argVal('cats', '');
 const targets = only ? CATS.filter((c) => only.split(',').includes(String(c.id))) : CATS;
@@ -174,7 +203,8 @@ async function mapLimit(list, limit, fn) {
   const byCat = new Map();
   for (const c of targets) {
     const list = [];
-    for (let p = 1; p <= PAGES; p++) {
+    const maxPage = c.max || PAGES;
+    for (let p = 1; p <= maxPage; p++) {
       const url = p === 1 ? `${BASE}/category-${c.id}.html` : `${BASE}/category-${c.id}.html?page=${p}`;
       try {
         const html = await get(url);
@@ -257,8 +287,10 @@ async function mapLimit(list, limit, fn) {
     // 主分类：优先用非特价的那个
     const mainCatId = [...it.catIds].sort((a, b) => (Number(!!brandOfCat.get(a).tag) - Number(!!brandOfCat.get(b).tag)))[0];
     const conf = brandOfCat.get(mainCatId) || CATS[0];
-    const brand = d.brands.find((b) => b.code === conf.brand);
-    const cat = catByName(conf.catName) || d.categories[0];
+    const code = detectBrand(it.title) || (conf.brand === 'AUTO' ? '' : conf.brand);
+    const brand = d.brands.find((b) => b.code === code);
+    const catName = BRAND_CAT[code] || conf.catName || '气压';
+    const cat = catByName(catName) || d.categories[0];
 
     const base = {
       sku,
@@ -278,8 +310,8 @@ async function mapLimit(list, limit, fn) {
       image: it.image || '',
       gallery: [],
       leadTime: it.leadTime || '',
-      description: `${it.title}。${conf.brand} 原装正品，含税可开票，货期详询客服。`,
-      descriptionEn: `${it.title}. Genuine ${conf.brand} product. Tax included, invoice available. Lead time on request.`,
+      description: `${it.title}。${code || "原装"} 正品，含税可开票，货期详询客服。`,
+      descriptionEn: `${it.title}. Genuine ${code || "original"} product. Tax included, invoice available. Lead time on request.`,
       sourceUrl: it.sourceUrl,
       tags: [...it.tags],
       active: true,
