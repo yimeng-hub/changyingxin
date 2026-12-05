@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# 一键上传 dist/ 到 OSS（增量同步 + 自动清理旧文件 + 上传后校验）
+#
+# 用法：
+#   bash deploy/upload.sh                 # 首次会提示输入 AccessKey
+#   BUCKET=其他bucket bash deploy/upload.sh
+#
+# 说明：
+#   - 使用 ossutil sync：只上传有变化的文件，秒级完成；--delete 会删掉线上多余文件
+#   - 上传前请先执行 npm run build:static 生成 dist/
+set -euo pipefail
+
+BUCKET="${BUCKET:-tecshin-web}"
+ENDPOINT="${ENDPOINT:-https://oss-cn-beijing.aliyuncs.com}"
+REGION_HOST="${REGION_HOST:-oss-cn-beijing.aliyuncs.com}"
+DIST="$(cd "$(dirname "$0")/.." && pwd)/dist"
+CONF="${OSSUTIL_CONFIG:-$HOME/.ossutilconfig}"
+
+command -v ossutil >/dev/null 2>&1 || {
+  echo "❌ 未找到 ossutil，请先安装（本项目已装在 ~/bin/ossutil）"; exit 1;
+}
+
+[ -f "$DIST/index.html" ] || {
+  echo "❌ 未找到 dist/index.html，请先执行：npm run build:static"; exit 1;
+}
+
+# 首次使用：交互式录入 AccessKey（只保存在本机 ~/.ossutilconfig）
+if [ ! -f "$CONF" ]; then
+  echo "首次使用，需要填写 AccessKey（仅保存在本机，不会上传到别处）"
+  read -rp  "  AccessKey ID     : " AKID
+  read -rsp "  AccessKey Secret : " AKSEC; echo
+  ossutil config -e "$ENDPOINT" -i "$AKID" -k "$AKSEC" -L CH -c "$CONF" >/dev/null
+  echo "  ✅ 已保存到 $CONF"
+fi
+
+TOTAL=$(find "$DIST" -type f | wc -l | tr -d ' ')
+echo ""
+echo "==> 同步 $TOTAL 个文件 → oss://$BUCKET/（只传变化的部分）"
+ossutil sync "$DIST/" "oss://$BUCKET/" --delete -u -f --jobs 10 -e "$ENDPOINT" -c "$CONF"
+
+echo ""
+echo "==> 校验关键文件"
+FAIL=0
+for f in index.html data/products.json en/index.html about.html 404.html sitemap.xml robots.txt; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 "https://$BUCKET.$REGION_HOST/$f" || echo 000)
+  printf "  %-24s HTTP %s\n" "$f" "$code"
+  [ "$code" = "200" ] || FAIL=1
+done
+
+if [ "$FAIL" = "0" ]; then
+  echo ""
+  echo "✅ 上传完成，全部文件可访问"
+  echo "   OSS 域名: https://$BUCKET.$REGION_HOST/"
+  echo "   如已绑定域名：https://tecshin.com/"
+else
+  echo ""
+  echo "⚠️ 部分文件校验未通过，请检查上面的输出"
+  exit 1
+fi
