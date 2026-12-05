@@ -16,27 +16,35 @@ REGION_HOST="${REGION_HOST:-oss-cn-beijing.aliyuncs.com}"
 DIST="$(cd "$(dirname "$0")/.." && pwd)/dist"
 CONF="${OSSUTIL_CONFIG:-$HOME/.ossutilconfig}"
 
-command -v ossutil >/dev/null 2>&1 || {
-  echo "❌ 未找到 ossutil，请先安装（本项目已装在 ~/bin/ossutil）"; exit 1;
-}
+# 优先用 PATH 里的 ossutil，否则回退到 ~/bin/ossutil
+if command -v ossutil >/dev/null 2>&1; then
+  OSSUTIL="$(command -v ossutil)"
+elif [ -x "$HOME/bin/ossutil" ]; then
+  OSSUTIL="$HOME/bin/ossutil"
+else
+  echo "❌ 未找到 ossutil，请先安装"; exit 1
+fi
 
 [ -f "$DIST/index.html" ] || {
   echo "❌ 未找到 dist/index.html，请先执行：npm run build:static"; exit 1;
 }
+
+# 重新录入密钥：FORCE_CONFIG=1 bash deploy/upload.sh
+[ "${FORCE_CONFIG:-0}" = "1" ] && rm -f "$CONF"
 
 # 首次使用：交互式录入 AccessKey（只保存在本机 ~/.ossutilconfig）
 if [ ! -f "$CONF" ]; then
   echo "首次使用，需要填写 AccessKey（仅保存在本机，不会上传到别处）"
   read -rp  "  AccessKey ID     : " AKID
   read -rsp "  AccessKey Secret : " AKSEC; echo
-  ossutil config -e "$ENDPOINT" -i "$AKID" -k "$AKSEC" -L CH -c "$CONF" >/dev/null
+  "$OSSUTIL" config -e "$ENDPOINT" -i "$AKID" -k "$AKSEC" -L CH -c "$CONF" >/dev/null
   echo "  ✅ 已保存到 $CONF"
 fi
 
 TOTAL=$(find "$DIST" -type f | wc -l | tr -d ' ')
 echo ""
 echo "==> 同步 $TOTAL 个文件 → oss://$BUCKET/（只传变化的部分）"
-ossutil sync "$DIST/" "oss://$BUCKET/" --delete -u -f --jobs 10 -e "$ENDPOINT" -c "$CONF"
+"$OSSUTIL" sync "$DIST/" "oss://$BUCKET/" --delete -u -f --jobs 10 -e "$ENDPOINT" -c "$CONF"
 
 echo ""
 echo "==> 校验关键文件"
