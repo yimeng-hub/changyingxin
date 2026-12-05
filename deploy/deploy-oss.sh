@@ -14,8 +14,8 @@
 #     accessKeyID / accessKeySecret = 阿里云 RAM 用户的 AK
 set -euo pipefail
 
-BUCKET="${BUCKET:?请指定 BUCKET，例如 BUCKET=tecshin-web bash deploy/deploy-oss.sh}"
-ENDPOINT="${ENDPOINT:-oss-cn-hangzhou.aliyuncs.com}"
+BUCKET="${BUCKET:-tecshin-web}"
+ENDPOINT="${ENDPOINT:-oss-cn-beijing.aliyuncs.com}"
 DIST="$(cd "$(dirname "$0")/.." && pwd)/dist"
 CDN_DOMAIN="${CDN_DOMAIN:-}"
 
