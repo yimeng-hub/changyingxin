@@ -33,11 +33,16 @@ fi
 [ "${FORCE_CONFIG:-0}" = "1" ] && rm -f "$CONF"
 
 # 首次使用：录入 AccessKey（只保存在本机 ~/.ossutilconfig）
-# 支持从剪贴板读取，避免手动粘贴出错：FORCE_CONFIG=1 FROM_CLIP=1 bash deploy/upload.sh
+# 优先级：环境变量 > 剪贴板 > 交互输入
+#   方式1（推荐，密钥不落盘到仓库）：export OSS_AK_ID=xxx; export OSS_AK_SECRET=xxx; bash deploy/upload.sh
+#   方式2：FORCE_CONFIG=1 FROM_CLIP=1 bash deploy/upload.sh（先把 Secret 复制到剪贴板）
 if [ ! -f "$CONF" ]; then
   echo "首次使用，需要填写 AccessKey（仅保存在本机，不会上传到别处）"
 
-  if [ "${FROM_CLIP:-0}" = "1" ]; then
+  if [ -n "${OSS_AK_ID:-}" ] && [ -n "${OSS_AK_SECRET:-}" ]; then
+    AKID="$OSS_AK_ID"; AKSEC="$OSS_AK_SECRET"
+    echo "  已从环境变量读取 AccessKey"
+  elif [ "${FROM_CLIP:-0}" = "1" ]; then
     # 剪贴板里放 Secret（点页面「复制」按钮后直接运行）
     AKSEC=$(pbpaste 2>/dev/null | tr -d '[:space:]' || true)
     echo "  已从剪贴板读取 Secret，长度 ${#AKSEC}"
