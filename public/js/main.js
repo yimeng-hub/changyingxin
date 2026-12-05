@@ -61,7 +61,7 @@ function cardHtml(p) {
 <div class="pname"><a href="${href}" style="color:inherit;text-decoration:none;">${esc(name)}</a></div>
 <div class="meta">${meta}</div>
 <div class="price-row">${price}</div>
-<a class="inquire-btn" href="mailto:${esc(window.__MAIL || '')}?subject=${subject}">${en ? 'Inquire' : '立即询价'}</a>
+<button class="inquire-btn" onclick="openQuote()">${en ? 'Inquire' : '立即询价'}</button>
 </div>
 </div>`;
 }
@@ -265,3 +265,20 @@ window.gotoContact = function () {
 
 /* 首屏商品分批展示（商品量大时避免一次渲染全部） */
 if (document.getElementById('productGrid')) applyFilter();
+
+/* ---------------- 询价二维码弹窗 ---------------- */
+window.openQuote = function () {
+  const m = document.getElementById('quoteMask');
+  if (m) m.classList.add('show');
+};
+window.closeQuote = function () {
+  const m = document.getElementById('quoteMask');
+  if (m) m.classList.remove('show');
+};
+// 静态版：所有「立即询价」统一弹出二维码（覆盖原有的滚动到表单行为）
+if (window.__QUOTE_QR) {
+  window.openInquiry = function () { window.openQuote(); };
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') window.closeQuote();
+});

@@ -40,7 +40,7 @@
 
       <div class="pdp-actions">
         <% if (locals.staticMode) { %>
-        <a class="pdp-btn primary" href="mailto:<%= settings.contactEmail %>?subject=<%= encodeURIComponent((product.productCode || product.sku) + ' - ' + (lang==='en'?'Inquiry':'询价')) %>&body=<%= encodeURIComponent((lang==='en'?'Hello, I would like to inquire about: ':'您好，我想咨询以下型号：') + (product.productCode || product.sku) + '\n' + (lang==='en'?'Quantity: ':'数量：')) %>"><%= lang==='en'?'Inquire Now':'立即询价' %></a>
+        <button class="pdp-btn primary" onclick="openQuote()"><%= lang==='en'?'Inquire Now':'立即询价' %></button>
         <% } else { %>
         <button class="pdp-btn primary" onclick="openInquiry('<%= (lang==='en'?product.nameEn:product.name).replace(/'/g,'') %>')"><%= lang==='en'?'Inquire Now':'立即询价' %></button>
         <% } %>
@@ -94,6 +94,7 @@
     </div>
   <% } %>
 </main>
+<%- include('partials/quote-modal') %>
 <%- include('partials/footer') %>
 
 <script type="application/ld+json">

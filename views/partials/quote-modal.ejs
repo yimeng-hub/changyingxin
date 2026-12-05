@@ -1,0 +1,13 @@
+<!-- 询价弹窗：微信二维码 + 电话/邮箱 -->
+<div class="modal-mask" id="quoteMask" onclick="if(event.target===this)closeQuote()">
+  <div class="quote-modal">
+    <button class="quote-close" onclick="closeQuote()" aria-label="close">✕</button>
+    <h3><%= lang === 'en' ? 'Contact Us' : '扫码联系我们' %></h3>
+    <p class="quote-sub"><%= lang === 'en' ? 'Scan with WeChat to add us, or reach us directly:' : '微信扫码添加好友，或直接联系我们：' %></p>
+    <img class="quote-qr" src="/uploads/wechat-qr.jpg" alt="WeChat QR Code" loading="lazy" />
+    <div class="quote-actions">
+      <a class="pdp-btn" href="tel:<%= settings.contactPhone %>">📞 <%= settings.contactPhone %></a>
+      <a class="pdp-btn" href="mailto:<%= settings.contactEmail %>">✉️ <%= settings.contactEmail %></a>
+    </div>
+  </div>
+</div>

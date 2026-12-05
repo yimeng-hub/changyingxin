@@ -20,7 +20,7 @@
         <p id="heroSub"><%= lang === 'en' ? slides[0].subtitleEn : slides[0].subtitle %></p>
         <div class="hero-cta">
           <% if (locals.staticMode) { %>
-          <a class="btn-primary" href="mailto:<%= settings.contactEmail %>?subject=<%= encodeURIComponent(lang === 'en' ? 'Product Inquiry from tecshin.com' : '产品询价 - tecshin.com') %>"><%= lang === 'en' ? 'Get a Quote' : '立即询价' %></a>
+          <button class="btn-primary" onclick="openQuote()"><%= lang === 'en' ? 'Get a Quote' : '立即询价' %></button>
           <% } else { %>
           <button class="btn-primary" onclick="gotoContact()"><%= lang === 'en' ? 'Get a Quote' : '立即询价' %></button>
           <% } %>
@@ -227,6 +227,7 @@
   </section>
 </main>
 
+<%- include('partials/quote-modal') %>
 <%- include('partials/footer') %>
 
 <!-- 登录弹窗 -->
@@ -264,6 +265,7 @@
   window.__PAGE_SIZE = 48;
   window.__LANG_PREFIX = '<%= lang === 'en' ? '/en' : '' %>';
   window.__MAIL = '<%= settings.contactEmail %>';
+  window.__QUOTE_QR = true;
 </script>
 <% } %>
 <script src="/js/main.js"></script>

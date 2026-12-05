@@ -443,3 +443,47 @@ a.inquire-btn {
   box-sizing: border-box;
   line-height: 1.2;
 }
+
+/* ---------- 询价二维码弹窗 ---------- */
+.quote-modal {
+  position: relative;
+  background: #fff;
+  border-radius: 16px;
+  padding: 26px 24px 22px;
+  width: 380px;
+  max-width: 92vw;
+  max-height: 92vh;
+  overflow-y: auto;
+  text-align: center;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .18);
+}
+.quote-modal h3 { margin: 0 0 8px; font-size: 19px; }
+.quote-modal .quote-sub { margin: 0 0 16px; font-size: 13px; color: #888; line-height: 1.6; }
+.quote-modal .quote-qr {
+  width: 100%;
+  max-width: 300px;
+  border-radius: 10px;
+  border: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+.quote-modal .quote-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.quote-modal .quote-actions .pdp-btn { justify-content: center; font-size: 13px; }
+.quote-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  color: #999;
+  cursor: pointer;
+  line-height: 1;
+}
+.quote-close:hover { color: #333; }
