@@ -32,13 +32,42 @@ fi
 # 重新录入密钥：FORCE_CONFIG=1 bash deploy/upload.sh
 [ "${FORCE_CONFIG:-0}" = "1" ] && rm -f "$CONF"
 
-# 首次使用：交互式录入 AccessKey（只保存在本机 ~/.ossutilconfig）
+# 首次使用：录入 AccessKey（只保存在本机 ~/.ossutilconfig）
+# 支持从剪贴板读取，避免手动粘贴出错：FORCE_CONFIG=1 FROM_CLIP=1 bash deploy/upload.sh
 if [ ! -f "$CONF" ]; then
   echo "首次使用，需要填写 AccessKey（仅保存在本机，不会上传到别处）"
-  read -rp  "  AccessKey ID     : " AKID
-  read -rsp "  AccessKey Secret : " AKSEC; echo
+
+  if [ "${FROM_CLIP:-0}" = "1" ]; then
+    # 剪贴板里放 Secret（点页面「复制」按钮后直接运行）
+    AKSEC=$(pbpaste 2>/dev/null | tr -d '[:space:]' || true)
+    echo "  已从剪贴板读取 Secret，长度 ${#AKSEC}"
+    read -rp "  AccessKey ID     : " AKID
+  else
+    read -rp  "  AccessKey ID     : " AKID
+    read -rsp "  AccessKey Secret : " AKSEC; echo
+  fi
+
+  AKID=$(printf '%s' "$AKID" | tr -d '[:space:]')
+  AKSEC=$(printf '%s' "$AKSEC" | tr -d '[:space:]')
+
+  # 格式校验：ID 24 位且以 LTAI 开头；Secret 30 位
+  if [ "${#AKID}" -ne 24 ] || [ "${#AKSEC}" -ne 30 ]; then
+    echo ""
+    echo "  ❌ 格式不对：ID 应为 24 位（当前 ${#AKID}），Secret 应为 30 位（当前 ${#AKSEC}）"
+    echo "     说明粘贴的内容多了或少了。请到 RAM 控制台点「复制」按钮，然后运行："
+    echo "     FORCE_CONFIG=1 FROM_CLIP=1 bash deploy/upload.sh"
+    exit 1
+  fi
+
   "$OSSUTIL" config -e "$ENDPOINT" -i "$AKID" -k "$AKSEC" -L CH -c "$CONF" >/dev/null
   echo "  ✅ 已保存到 $CONF"
+
+  # 立刻验证密钥是否可用
+  if ! "$OSSUTIL" ls "oss://$BUCKET/" -c "$CONF" --short >/dev/null 2>&1; then
+    echo "  ❌ 密钥校验失败，请确认：① 该 RAM 用户已授权 AliyunOSSFullAccess ② 密钥与用户匹配"
+    exit 1
+  fi
+  echo "  ✅ 密钥校验通过"
 fi
 
 TOTAL=$(find "$DIST" -type f | wc -l | tr -d ' ')
